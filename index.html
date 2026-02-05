@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MY STEP Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-walking"></i>
+                <span>MY STEP</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#dashboard" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+                <li><a href="#activity" class="nav-link" data-page="activity">Activity</a></li>
+                <li><a href="#food" class="nav-link" data-page="food">Food</a></li>
+                <li><a href="#hydration" class="nav-link" data-page="hydration">Hydration</a></li>
+                <li><a href="#timer" class="nav-link" data-page="timer">Timer</a></li>
+                <li><a href="#settings" class="nav-link" data-page="settings">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active">
+            <div class="page-header">
+                <h1>Command Center</h1>
+                <p>Your daily health overview</p>
+            </div>
+            
+            <div class="dashboard-grid">
+                <!-- Step Counter Card -->
+                <div class="card step-counter">
+                    <div class="card-header">
+                        <h3><i class="fas fa-shoe-prints"></i> Steps Today</h3>
+                    </div>
+                    <div class="step-display">
+                        <div class="step-number" id="stepCount">0</div>
+                        <div class="step-goal">/ 10,000 steps</div>
+                        <div class="step-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="stepProgress"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="addStepsBtn">Add Steps</button>
+                </div>
+
+                <!-- Net Calorie Gauge -->
+                <div class="card calorie-gauge">
+                    <div class="card-header">
+                        <h3><i class="fas fa-fire"></i> Net Calories</h3>
+                    </div>
+                    <div class="gauge-container">
+                        <div class="gauge" id="calorieGauge">
+                            <div class="gauge-fill" id="calorieFill"></div>
+                            <div class="gauge-center">
+                                <span class="gauge-value" id="netCalories">0</span>
+                                <span class="gauge-label">kcal</span>
+                            </div>
+                        </div>
+                        <div class="calorie-breakdown">
+                            <div class="calorie-item">
+                                <span>Food: </span>
+                                <span id="foodCalories">0</span>
+                            </div>
+                            <div class="calorie-item">
+                                <span>Activity: </span>
+                                <span id="activityCalories">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Summary -->
+                <div class="card activity-summary">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-line"></i> Today's Activity</h3>
+                    </div>
+                    <div class="activity-stats">
+                        <div class="stat-item">
+                            <i class="fas fa-walking"></i>
+                            <div>
+                                <span class="stat-value" id="walkDistance">0</span>
+                                <span class="stat-label">km walked</span>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-running"></i>
+                            <div>
+                                <span class="stat-value" id="runDistance">0</span>
+                                <span class="stat-label">km run</span>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-bicycle"></i>
+                            <div>
+                                <span class="stat-value" id="rideDistance">0</span>
+                                <span class="stat-label">km cycled</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Heatmap -->
+                <div class="card heatmap-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-calendar"></i> Weekly Progress</h3>
+                    </div>
+                    <div class="heatmap" id="weeklyHeatmap">
+                        <!-- Generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Page -->
+        <div id="activity" class="page">
+            <div class="page-header">
+                <h1>Activity Hub</h1>
+                <p>Log your workouts and activities</p>
+            </div>
+            
+            <div class="activity-tabs">
+                <button class="tab-btn active" data-activity="walk">Walk</button>
+                <button class="tab-btn" data-activity="run">Run</button>
+                <button class="tab-btn" data-activity="ride">Ride</button>
+            </div>
+
+            <div class="activity-form">
+                <div class="form-group">
+                    <label for="duration">Duration (minutes)</label>
+                    <input type="number" id="duration" placeholder="30">
+                </div>
+                <div class="form-group">
+                    <label for="distance">Distance (km)</label>
+                    <input type="number" id="distance" step="0.1" placeholder="5.0">
+                </div>
+                <button class="btn-primary" id="logActivityBtn">Log Activity</button>
+            </div>
+
+            <div class="activity-history">
+                <h3>Recent Activities</h3>
+                <div id="activityList">
+                    <!-- Activities will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Food Page -->
+        <div id="food" class="page">
+            <div class="page-header">
+                <h1>Food & Macro Calculator</h1>
+                <p>Track your nutrition intake</p>
+            </div>
+            
+            <div class="food-form">
+                <div class="form-group">
+                    <label for="foodName">Food Item</label>
+                    <input type="text" id="foodName" placeholder="Apple, Chicken Breast, etc.">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="calories">Calories</label>
+                        <input type="number" id="calories" placeholder="150">
+                    </div>
+                    <div class="form-group">
+                        <label for="protein">Protein (g)</label>
+                        <input type="number" id="protein" placeholder="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="carbs">Carbs (g)</label>
+                        <input type="number" id="carbs" placeholder="30">
+                    </div>
+                    <div class="form-group">
+                        <label for="fats">Fats (g)</label>
+                        <input type="number" id="fats" placeholder="10">
+                    </div>
+                </div>
+                <button class="btn-primary" id="logFoodBtn">Log Food</button>
+            </div>
+
+            <div class="macro-summary">
+                <h3>Daily Macros</h3>
+                <div class="macro-bars">
+                    <div class="macro-bar">
+                        <label>Protein: <span id="totalProtein">0g</span></label>
+                        <div class="progress-bar">
+                            <div class="progress-fill protein" id="proteinProgress"></div>
+                        </div>
+                    </div>
+                    <div class="macro-bar">
+                        <label>Carbs: <span id="totalCarbs">0g</span></label>
+                        <div class="progress-bar">
+                            <div class="progress-fill carbs" id="carbsProgress"></div>
+                        </div>
+                    </div>
+                    <div class="macro-bar">
+                        <label>Fats: <span id="totalFats">0g</span></label>
+                        <div class="progress-bar">
+                            <div class="progress-fill fats" id="fatsProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hydration Page -->
+        <div id="hydration" class="page">
+            <div class="page-header">
+                <h1>Hydration Station</h1>
+                <p>Track your daily water intake</p>
+            </div>
+            
+            <div class="hydration-container">
+                <div class="water-bottle">
+                    <div class="bottle-fill" id="bottleFill"></div>
+                    <div class="bottle-label">
+                        <span id="waterAmount">0</span> / <span id="waterGoal">2000</span> ml
+                    </div>
+                </div>
+                
+                <div class="hydration-controls">
+                    <button class="water-btn" data-amount="250">+250ml</button>
+                    <button class="water-btn" data-amount="500">+500ml</button>
+                    <button class="water-btn" data-amount="750">+750ml</button>
+                    <button class="btn-secondary" id="resetWaterBtn">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timer Page -->
+        <div id="timer" class="page">
+            <div class="page-header">
+                <h1>Performance Timer</h1>
+                <p>HIIT and workout timing</p>
+            </div>
+            
+            <div class="timer-container">
+                <div class="timer-display">
+                    <span id="timerMinutes">00</span>:<span id="timerSeconds">00</span>
+                </div>
+                
+                <div class="timer-controls">
+                    <button class="btn-primary" id="startTimerBtn">Start</button>
+                    <button class="btn-secondary" id="pauseTimerBtn">Pause</button>
+                    <button class="btn-secondary" id="resetTimerBtn">Reset</button>
+                </div>
+                
+                <div class="hiit-presets">
+                    <h3>HIIT Presets</h3>
+                    <button class="preset-btn" data-work="30" data-rest="10">30s Work / 10s Rest</button>
+                    <button class="preset-btn" data-work="45" data-rest="15">45s Work / 15s Rest</button>
+                    <button class="preset-btn" data-work="60" data-rest="20">60s Work / 20s Rest</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings" class="page">
+            <div class="page-header">
+                <h1>Global Settings</h1>
+                <p>Customize your experience</p>
+            </div>
+            
+            <div class="settings-form">
+                <div class="form-group">
+                    <label for="userWeight">Weight (kg)</label>
+                    <input type="number" id="userWeight" placeholder="70">
+                </div>
+                <div class="form-group">
+                    <label for="userHeight">Height (cm)</label>
+                    <input type="number" id="userHeight" placeholder="175">
+                </div>
+                <div class="form-group">
+                    <label for="userAge">Age</label>
+                    <input type="number" id="userAge" placeholder="25">
+                </div>
+                <div class="form-group">
+                    <label for="userGender">Gender</label>
+                    <select id="userGender">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="stepGoal">Daily Step Goal</label>
+                    <input type="number" id="stepGoal" placeholder="10000">
+                </div>
+                <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+            </div>
+            
+            <div class="bmr-display">
+                <h3>Your BMR: <span id="bmrValue">0</span> kcal/day</h3>
+                <p>Basal Metabolic Rate calculated using Mifflin-St Jeor formula</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Steps Modal -->
+    <div id="addStepsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Add Steps</h3>
+            <input type="number" id="stepsInput" placeholder="Enter steps">
+            <button class="btn-primary" id="confirmStepsBtn">Add Steps</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
