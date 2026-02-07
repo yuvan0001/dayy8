@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Settings as SettingsIcon, User, Target, Palette, Bell, Save, Calculator } from 'lucide-react';
+import { Settings as SettingsIcon, User, Target, Palette, Bell, Save, Calculator, LogOut } from 'lucide-react';
 import { useHealth } from '../contexts/HealthContext';
+import { signOut } from 'firebase/auth';
+import { auth } from '../config/firebase';
 
 const Settings = () => {
   const { state, actions, computed } = useHealth();
@@ -22,26 +24,60 @@ const Settings = () => {
     }));
   };
 
-  const handleSave = () => {
-    // Update user profile
-    actions.updateProfile({
-      weight: parseInt(formData.weight),
-      height: parseInt(formData.height),
-      age: parseInt(formData.age),
-      gender: formData.gender
-    });
+  const handleSave = async () => {
+    try {
+      // Update user profile in context
+      actions.updateProfile({
+        weight: parseInt(formData.weight),
+        height: parseInt(formData.height),
+        age: parseInt(formData.age),
+        gender: formData.gender
+      });
 
-    // Update goals
-    actions.setStepGoal(parseInt(formData.stepGoal));
-    actions.setWaterGoal(parseInt(formData.waterGoal));
+      // Update goals
+      actions.setStepGoal(parseInt(formData.stepGoal));
+      actions.setWaterGoal(parseInt(formData.waterGoal));
 
-    alert('Settings saved successfully!');
+      // Update Firestore if user is authenticated
+      if (state.user.isAuthenticated && state.user.id) {
+        const { doc, updateDoc } = await import('firebase/firestore');
+        const { db } = await import('../config/firebase');
+        
+        const userDocRef = doc(db, 'users', state.user.id);
+        await updateDoc(userDocRef, {
+          weight: parseInt(formData.weight),
+          height: parseInt(formData.height),
+          age: parseInt(formData.age),
+          gender: formData.gender,
+          stepGoal: parseInt(formData.stepGoal),
+          waterGoal: parseInt(formData.waterGoal),
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      alert('Settings saved successfully!');
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      alert('Failed to save settings. Please try again.');
+    }
   };
 
   const handleReset = () => {
     if (window.confirm('Are you sure you want to reset all data? This action cannot be undone.')) {
       actions.resetData();
       alert('All data has been reset.');
+    }
+  };
+
+  const handleLogout = async () => {
+    if (window.confirm('Are you sure you want to logout?')) {
+      try {
+        await signOut(auth);
+        // Navigation will be handled by auth state listener
+      } catch (error) {
+        console.error('Logout error:', error);
+        alert('Failed to logout. Please try again.');
+      }
     }
   };
 
@@ -413,12 +449,22 @@ const Settings = () => {
 
           {/* Save Button */}
           <div className="flex justify-between items-center mt-6">
-            <button
-              onClick={handleReset}
-              className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
-            >
-              Reset All Data
-            </button>
+            <div className="flex space-x-3">
+              <button
+                onClick={handleLogout}
+                className="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors flex items-center"
+              >
+                <LogOut className="w-5 h-5 mr-2" />
+                Logout
+              </button>
+              
+              <button
+                onClick={handleReset}
+                className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+              >
+                Reset All Data
+              </button>
+            </div>
             
             <button
               onClick={handleSave}

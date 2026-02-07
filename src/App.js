@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { HealthProvider, useHealth } from './contexts/HealthContext';
 import Sidebar from './components/Layout/Sidebar';
 import MobileNav from './components/Layout/MobileNav';
 import Dashboard from './pages/Dashboard';
-import Auth from './pages/Auth';
+import Login from './pages/Login';
+import Register from './pages/Register';
 import ActivityHub from './pages/ActivityHub';
 import FoodTracker from './pages/FoodTracker';
 import Hydration from './pages/Hydration';
@@ -13,14 +15,31 @@ import ExerciseLibrary from './pages/ExerciseLibrary';
 import FilterEngine from './pages/FilterEngine';
 import DisciplineAlarms from './pages/DisciplineAlarms';
 
-function AppContent() {
+// Protected Route Component
+function ProtectedRoute({ children }) {
   const { state } = useHealth();
-  const [currentPage, setCurrentPage] = useState('dashboard');
-
-  // Show auth page if not authenticated
+  
   if (!state.user.isAuthenticated) {
-    return <Auth />;
+    return <Navigate to="/login" replace />;
   }
+  
+  return children;
+}
+
+// Public Route Component (redirects to dashboard if already logged in)
+function PublicRoute({ children }) {
+  const { state } = useHealth();
+  
+  if (state.user.isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+  
+  return children;
+}
+
+// Main App Layout
+function AppLayout() {
+  const [currentPage, setCurrentPage] = useState('dashboard');
 
   const renderPage = () => {
     switch (currentPage) {
@@ -68,9 +87,39 @@ function AppContent() {
 
 function App() {
   return (
-    <HealthProvider>
-      <AppContent />
-    </HealthProvider>
+    <Router>
+      <HealthProvider>
+        <Routes>
+          {/* Public Routes */}
+          <Route 
+            path="/login" 
+            element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            } 
+          />
+          <Route 
+            path="/register" 
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            } 
+          />
+          
+          {/* Protected Routes */}
+          <Route
+            path="/*"
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </HealthProvider>
+    </Router>
   );
 }
 

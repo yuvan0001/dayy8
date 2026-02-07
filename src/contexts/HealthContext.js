@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { auth, db } from '../config/firebase';
 
 // Initial state
 const initialState = {
@@ -279,23 +282,124 @@ const HealthContext = createContext();
 export function HealthProvider({ children }) {
   const [state, dispatch] = useReducer(healthReducer, initialState);
   
-  // Load data from localStorage on mount
+  // Firebase Auth State Listener
   useEffect(() => {
-    const savedData = localStorage.getItem('myStepTrackerData');
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        dispatch({ type: actionTypes.LOAD_DATA, payload: parsedData });
-      } catch (error) {
-        console.error('Error loading saved data:', error);
+    console.log('🔥 Firebase Auth Listener initialized');
+    
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // User is signed in
+        console.log('✅ User authenticated:', user.email);
+        try {
+          // Load user profile from Firestore
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDoc = await getDoc(userDocRef);
+          
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            console.log('📄 User profile loaded from Firestore');
+            dispatch({
+              type: actionTypes.LOGIN,
+              payload: {
+                id: user.uid,
+                email: user.email,
+                weight: userData.weight,
+                height: userData.height,
+                age: userData.age,
+                gender: userData.gender,
+                stepGoal: userData.stepGoal,
+                waterGoal: userData.waterGoal
+              }
+            });
+            
+            // Load user data from Firestore
+            const userDataRef = doc(db, 'userData', user.uid);
+            const userDataDoc = await getDoc(userDataRef);
+            
+            if (userDataDoc.exists()) {
+              const data = userDataDoc.data();
+              console.log('📊 User data loaded from Firestore');
+              dispatch({
+                type: actionTypes.LOAD_DATA,
+                payload: {
+                  steps: data.steps || { today: 0, history: [] },
+                  activities: data.activities || [],
+                  foods: data.foods || [],
+                  water: data.water || { today: 0, history: [] },
+                  settings: data.settings || { theme: 'light', notifications: true, units: 'metric' }
+                }
+              });
+            } else {
+              console.warn('⚠️ User data document not found, using defaults');
+            }
+          } else {
+            console.error('❌ User profile document not found in Firestore');
+            // Still log them in with default values
+            dispatch({
+              type: actionTypes.LOGIN,
+              payload: {
+                id: user.uid,
+                email: user.email,
+                weight: 70,
+                height: 175,
+                age: 25,
+                gender: 'male',
+                stepGoal: 10000,
+                waterGoal: 2000
+              }
+            });
+          }
+        } catch (error) {
+          console.error('❌ Error loading user data:', error);
+          // Still log them in with default values
+          dispatch({
+            type: actionTypes.LOGIN,
+            payload: {
+              id: user.uid,
+              email: user.email,
+              weight: 70,
+              height: 175,
+              age: 25,
+              gender: 'male',
+              stepGoal: 10000,
+              waterGoal: 2000
+            }
+          });
+        }
+      } else {
+        // User is signed out
+        console.log('🚪 User signed out');
+        dispatch({ type: actionTypes.LOGOUT });
       }
-    }
+    });
+    
+    return () => unsubscribe();
   }, []);
   
-  // Save data to localStorage whenever state changes
+  // Sync data to Firestore whenever state changes (debounced)
   useEffect(() => {
-    localStorage.setItem('myStepTrackerData', JSON.stringify(state));
-  }, [state]);
+    if (!state.user.isAuthenticated || !state.user.id) return;
+    
+    const syncToFirestore = async () => {
+      try {
+        const userDataRef = doc(db, 'userData', state.user.id);
+        await updateDoc(userDataRef, {
+          steps: state.steps,
+          activities: state.activities,
+          foods: state.foods,
+          water: state.water,
+          settings: state.settings,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error('Error syncing to Firestore:', error);
+      }
+    };
+    
+    // Debounce the sync to avoid too many writes
+    const timeoutId = setTimeout(syncToFirestore, 1000);
+    return () => clearTimeout(timeoutId);
+  }, [state.steps, state.activities, state.foods, state.water, state.settings, state.user.isAuthenticated, state.user.id]);
   
   // Action creators
   const actions = {

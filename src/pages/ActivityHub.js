@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Activity, Plus, Clock, MapPin, Zap, Calendar } from 'lucide-react';
+import { Activity, Plus, Clock, MapPin, Zap, Calendar, Map } from 'lucide-react';
 import { useHealth } from '../contexts/HealthContext';
+import RouteMap from '../components/Maps/RouteMap';
 
 const ActivityHub = () => {
   const { state, actions, computed } = useHealth();
   const [activeTab, setActiveTab] = useState('walk');
+  const [showMap, setShowMap] = useState(false);
   const [formData, setFormData] = useState({
     duration: '',
     distance: ''
@@ -35,16 +37,28 @@ const ActivityHub = () => {
     const activity = {
       type: activeTab,
       duration: parseInt(formData.duration),
-      distance: parseFloat(formData.distance)
+      distance: parseFloat(formData.distance),
+      route: formData.route || null
     };
 
     actions.addActivity(activity);
     
     // Reset form
-    setFormData({ duration: '', distance: '' });
+    setFormData({ duration: '', distance: '', route: null });
+    setShowMap(false);
     
     // Show success message
     alert(`${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} activity logged successfully!`);
+  };
+
+  const handleRouteComplete = (routeData) => {
+    setFormData(prev => ({
+      ...prev,
+      distance: routeData.distance.toFixed(2),
+      route: routeData.route
+    }));
+    setShowMap(false);
+    alert(`Route tracked! Distance: ${routeData.distance.toFixed(2)} km`);
   };
 
   const todayActivities = computed.todayActivities();
@@ -121,19 +135,39 @@ const ActivityHub = () => {
                     <MapPin className="w-4 h-4 inline mr-2" />
                     Distance (km)
                   </label>
-                  <input
-                    type="number"
-                    name="distance"
-                    value={formData.distance}
-                    onChange={handleInputChange}
-                    className="input-field"
-                    placeholder="5.0"
-                    step="0.1"
-                    min="0.1"
-                    required
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      name="distance"
+                      value={formData.distance}
+                      onChange={handleInputChange}
+                      className="input-field flex-1"
+                      placeholder="5.0"
+                      step="0.1"
+                      min="0.1"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowMap(!showMap)}
+                      className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center"
+                      title="Track route with GPS"
+                    >
+                      <Map className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {/* Map Component */}
+              {showMap && (
+                <div className="mt-6">
+                  <RouteMap 
+                    activityType={activeTab}
+                    onRouteComplete={handleRouteComplete}
+                  />
+                </div>
+              )}
 
               {/* Estimated Calories */}
               {formData.duration && formData.distance && (
